@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10111a">
+  <title>Отзывы товаров — импорт таблицы</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">O</span> Отзывы товаров</div>
+      <span class="local-pill">Локальный инструмент</span>
+    </header>
+    <section class="hero">
+      <div class="eyebrow">Review import</div>
+      <h1>Загрузите отзывы<br><span>из своей таблицы.</span></h1>
+      <p class="intro">Приложение сгруппирует отзывы и оценки по товарам. Ссылки и запросы к маркетплейсам не используются.</p>
+    </section>
+    <section class="panel" aria-labelledby="form-title">
+      <form id="upload-form" novalidate>
+        <div class="field-head">
+          <span class="field-label" id="form-title">Таблица с отзывами</span>
+          <span class="counter">CSV или Excel</span>
+        </div>
+        <label class="upload-box" for="review-file">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span class="upload-title">Выберите файл с отзывами</span>
+          <span class="upload-subtitle">Нажмите на область или кнопку, чтобы выбрать файл</span>
+          <span class="file-types">.csv · .xlsx · до 10 МиБ</span>
+          <input id="review-file" class="file-input" type="file" accept=".csv,.xlsx" aria-describedby="upload-hint">
+        </label>
+        <p class="selected-file" id="selected-file" aria-live="polite">Файл не выбран</p>
+        <div class="table-info" id="upload-hint">
+          <p>В первой строке должны быть столбцы <strong>Товар</strong>, <strong>Отзыв</strong> и <strong>Оценка</strong>. Для Excel читается первый лист.</p>
+          <a href="{{ url_for('static', filename='reviews_template.csv') }}" download>Скачать пример CSV</a>
+        </div>
+        <div class="actions">
+          <button id="submit" type="submit"><span aria-hidden="true">✦</span> Загрузить и проверить</button>
+          <span class="privacy">Файл обрабатывается локальным приложением.</span>
+        </div>
+        <p class="message" id="message" role="alert"></p>
+      </form>
+    </section>
+    <section class="results" id="results" aria-live="polite" aria-label="Результаты импорта"></section>
+    <footer>Данные берутся из загруженной вами таблицы. Приложение не обращается к Ozon.</footer>
+  </main>
+  <script>
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    const form = document.querySelector("#upload-form");
+    const fileInput = document.querySelector("#review-file");
+    const selectedFile = document.querySelector("#selected-file");
+    const submit = document.querySelector("#submit");
+    const message = document.querySelector("#message");
+    const results = document.querySelector("#results");
+
+    function addText(parent, tag, className, value) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = value;
+      parent.append(element);
+      return element;
+    }
+
+    function pluralize(count, forms) {
+      const lastTwo = count % 100;
+      const last = count % 10;
+      if (lastTwo >= 11 && lastTwo <= 14) return forms[2];
+      if (last === 1) return forms[0];
+      if (last >= 2 && last <= 4) return forms[1];
+      return forms[2];
+    }
+
+    function fileError(file) {
+      if (!file) return "Выберите файл с таблицей.";
+      const extension = file.name.split(".").pop().toLowerCase();
+      if (!["csv", "xlsx"].includes(extension)) return "Поддерживаются только файлы CSV и Excel .xlsx.";
+      if (file.size > MAX_FILE_BYTES) return "Размер файла не должен превышать 10 МиБ.";
+      if (file.size === 0) return "Выбранный файл пуст.";
+      return null;
+    }
+
+    function renderProducts(products, productCount, reviewCount) {
+      results.replaceChildren();
+      const summary = document.createElement("div");
+      summary.className = "result-summary";
+      addText(summary, "strong", "", `${productCount} ${pluralize(productCount, ["товар", "товара", "товаров"])}`);
+      addText(summary, "span", "", `${reviewCount} ${pluralize(reviewCount, ["отзыв", "отзыва", "отзывов"])} загружено`);
+      results.append(summary);
+
+      for (const [productName, reviews] of Object.entries(products)) {
+        const card = document.createElement("article");
+        card.className = "result-card";
+        const head = document.createElement("div");
+        head.className = "result-head";
+        addText(head, "h2", "", productName);
+        addText(head, "span", "badge badge-success", `${reviews.length} ${pluralize(reviews.length, ["отзыв", "отзыва", "отзывов"])}`);
+        card.append(head);
+
+        const list = document.createElement("ul");
+        list.className = "review-list";
+        for (const review of reviews) {
+          const item = document.createElement("li");
+          addText(item, "p", "review-text", review.text);
+          addText(item, "span", "review-rating", review.ocenka ? `Оценка: ${review.ocenka}` : "Оценка не указана");
+          list.append(item);
+        }
+        card.append(list);
+        results.append(card);
+      }
+    }
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      selectedFile.textContent = file ? `${file.name} · ${(file.size / 1024).toFixed(1)} КиБ` : "Файл не выбран";
+      message.textContent = fileError(file) || "";
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      message.textContent = "";
+      results.replaceChildren();
+      const file = fileInput.files[0];
+      const error = fileError(file);
+      if (error) {
+        message.textContent = error;
+        return;
+      }
+
+      submit.disabled = true;
+      submit.lastChild.textContent = " Обрабатываем таблицу…";
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await fetch("/upload", { method: "POST", body: formData });
+        const data = await response.json();
+        if (!response.ok) {
+          message.textContent = data.error?.message || "Не удалось обработать файл.";
+          return;
+        }
+        renderProducts(data.products, data.product_count, data.review_count);
+      } catch {
+        message.textContent = "Не удалось связаться с локальным приложением. Попробуйте ещё раз.";
+      } finally {
+        submit.disabled = false;
+        submit.lastChild.textContent = " Загрузить и проверить";
+      }
+    });
+  </script>
+</body>
+</html>
