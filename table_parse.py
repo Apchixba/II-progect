@@ -11,6 +11,9 @@ from flask import Flask, jsonify, render_template, request
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from model_call import model_call
+from product_csv import save_results_to_csv
+
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -179,6 +182,10 @@ def upload_reviews():
     data = uploaded_file.read(MAX_UPLOAD_BYTES + 1)
     try:
         products = parse_reviews_table(uploaded_file.filename, data)
+
+        for_comparison, rejected = model_call(products)
+        save_results_to_csv(for_comparison, rejected, filename="products_comparison.csv")
+        
     except TableInputError as exc:
         return jsonify({"error": {"code": exc.code, "message": str(exc)}}), 400
 
