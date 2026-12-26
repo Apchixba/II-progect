@@ -183,6 +183,10 @@ def upload_reviews():
     try:
         products = parse_reviews_table(uploaded_file.filename, data)
 
+
+        if not products or not any(products.values()):
+            raise TableInputError("empty_file", "Загруженный файл пуст.")
+            
         for_comparison, rejected = model_call(products)
         save_results_to_csv(for_comparison, rejected, filename="products_comparison.csv")
         

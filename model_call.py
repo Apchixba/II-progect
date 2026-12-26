@@ -63,13 +63,11 @@ def validate_and_branch(
         for product_name in raw_data:
             reason = f"Ошибка формата JSON от модели: {e}"
             failed_products[product_name] = reason
-            print(f"[ОШИБКА] {product_name}: {reason}")
         return valid_products, failed_products
     except Exception as e:
         for product_name in raw_data:
             reason = f"Ошибка вызова GigaChat API: {e}"
             failed_products[product_name] = reason
-            print(f"[ОШИБКА] {product_name}: {reason}")
         return valid_products, failed_products
 
     parsed_map = {
@@ -91,7 +89,6 @@ def validate_and_branch(
         if errors:
             reason = "; ".join(errors)
             failed_products[product_name] = reason
-            print(f"[ОШИБКА] Товар '{product_name}' пропущен. Причина: {reason}")
         else:
             valid_products[product_name] = {
                 "плюсы": item.pros,
