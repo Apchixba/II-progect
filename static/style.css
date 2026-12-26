@@ -85,20 +85,16 @@ button:disabled { cursor: wait; opacity: .65; }
 #submit { min-width: 230px; }
 .privacy { color: var(--muted); font-size: 12px; }
 .message { margin-top: 16px; color: #ffaaa9; font-size: 13px; }
+.message.success { color: var(--mint); }
 .message:empty { display: none; }
-.results { display: grid; gap: 14px; margin-top: 24px; }
-.results:empty { display: none; }
-.result-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; color: var(--muted); font-size: 13px; }
-.result-summary strong { color: #fff; }
-.result-card { padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); }
-.result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.result-card h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.badge { flex: 0 0 auto; padding: 6px 10px; border-radius: 99px; font-size: 11px; font-weight: 750; }
-.badge-success { color: #92f0d7; background: rgba(59,189,151,.14); }
-.review-list { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
-.review-list li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(10,11,18,.3); }
-.review-text { margin: 0; color: #e5e3ec; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
-.review-rating { display: inline-block; margin-top: 8px; color: var(--mint); font-size: 11px; }
+.results { margin-top: 20px; }
+.download-button {
+  display: inline-flex; min-height: 48px; align-items: center; justify-content: center;
+  padding: 0 21px; border-radius: 12px; background: linear-gradient(120deg, #a48cff, #7658eb);
+  color: #fff; font-size: 14px; font-weight: 750; text-decoration: none;
+  box-shadow: 0 8px 22px rgba(126,91,238,.23);
+}
+.download-button:hover { filter: brightness(1.08); }
 footer { margin-top: 32px; color: #747383; font-size: 11px; line-height: 1.6; text-align: center; }
 
 @media (max-width: 600px) {
@@ -110,6 +106,4 @@ footer { margin-top: 32px; color: #747383; font-size: 11px; line-height: 1.6; te
   .table-info a { align-self: flex-start; }
   #submit { width: 100%; }
   .privacy { text-align: center; }
-  .result-card { padding: 17px; }
-  .result-head { flex-direction: column-reverse; gap: 10px; }
 }

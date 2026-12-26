@@ -15,6 +15,8 @@ Open `http://127.0.0.1:8000` and upload a table. The first row must contain the 
 
 The importer accepts files up to 10 MiB and tables with up to 10,000 data rows. Empty product names and review texts are reported as row errors; a blank rating is returned as `null`. Repeated product names are grouped together. Download [the sample CSV](static/reviews_template.csv) from the page.
 
+After processing, a download button appears for `products_comparison.csv`, which contains each product's comparison result or its error.
+
 The parser function `parse_reviews_table(filename, data)` returns a mapping of product names to review objects:
 
 ```python

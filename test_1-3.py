@@ -1,3 +1,4 @@
+import csv
 import importlib.util
 import io
 import unittest
@@ -94,11 +95,13 @@ class ReviewUploadRouteTests(unittest.TestCase):
         finally:
             sample.close()
 
-    def test_upload_returns_grouped_reviews(self):
+    def test_upload_downloads_generated_csv(self):
         data = b"Product,Review,Rating\nSamovar,Great,5\n"
-        with patch.object(workflow, "model_call", return_value=({}, {})), patch.object(
-            workflow, "save_results_to_csv"
-        ):
+        model_results = (
+            {"Samovar": {"плюсы": ["Крепкий корпус"], "минусы": [], "оценка": 4.5}},
+            {"Other": "Ошибка обработки"},
+        )
+        with patch.object(workflow, "model_call", return_value=model_results) as model_call:
             response = self.client.post(
                 "/upload",
                 data={"file": (io.BytesIO(data), "reviews.csv")},
@@ -106,14 +109,17 @@ class ReviewUploadRouteTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.json,
-            {
-                "products": {"Samovar": [{"text": "Great", "likes": "5"}]},
-                "product_count": 1,
-                "review_count": 1,
-            },
+        self.assertEqual(response.mimetype, "text/csv")
+        self.assertIn("attachment; filename=products_comparison.csv", response.headers["Content-Disposition"])
+        model_call.assert_called_once_with(
+            {"Samovar": [{"text": "Great", "likes": "5"}]}
         )
+        csv_text = response.get_data().decode("utf-8-sig")
+        rows = list(csv.reader(io.StringIO(csv_text), delimiter=";"))
+        self.assertEqual(rows[0], ["Статус", "Товар", "Оценка", "Плюсы", "Минусы", "Причина ошибки"])
+        self.assertEqual(rows[1], ["Успешно", "Samovar", "4.5", "Крепкий корпус", "-", ""])
+        self.assertEqual(rows[2], [])
+        self.assertEqual(rows[3], ["Ошибка", "Other", "", "", "", "Ошибка обработки"])
 
     def test_upload_requires_a_file_and_valid_table(self):
         missing = self.client.post("/upload")

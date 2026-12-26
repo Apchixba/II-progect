@@ -7,12 +7,12 @@ import io
 from pathlib import Path
 from zipfile import BadZipFile
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from model_call import model_call
-from product_csv import save_results_to_csv
+from product_csv import results_to_csv
 
 
 HOST = "127.0.0.1"
@@ -188,18 +188,15 @@ def upload_reviews():
             raise TableInputError("empty_file", "Загруженный файл пуст.")
             
         for_comparison, rejected = model_call(products)
-        save_results_to_csv(for_comparison, rejected, filename="products_comparison.csv")
-        
+        csv_data = results_to_csv(for_comparison, rejected).encode("utf-8-sig")
     except TableInputError as exc:
         return jsonify({"error": {"code": exc.code, "message": str(exc)}}), 400
 
-    review_count = sum(len(reviews) for reviews in products.values())
-    return jsonify(
-        {
-            "products": products,
-            "product_count": len(products),
-            "review_count": review_count,
-        }
+    return send_file(
+        io.BytesIO(csv_data),
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name="products_comparison.csv",
     )
 
 
