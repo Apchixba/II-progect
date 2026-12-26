@@ -12,7 +12,7 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from model_call import model_call
-from product_csv import results_to_csv
+from result_product_table import results_to_csv, results_to_xlsx
 
 
 HOST = "127.0.0.1"
