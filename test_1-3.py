@@ -2,11 +2,12 @@ import importlib.util
 import io
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from openpyxl import Workbook
 
 
-MODULE_PATH = Path(__file__).with_name("1-3.py")
+MODULE_PATH = Path(__file__).with_name("table_parse.py")
 SPEC = importlib.util.spec_from_file_location("review_table_app", MODULE_PATH)
 workflow = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(workflow)
@@ -25,10 +26,10 @@ class ReviewTableParsingTests(unittest.TestCase):
             workflow.parse_reviews_table("reviews.csv", data),
             {
                 "Samovar": [
-                    {"text": "Axuenno", "ocenka": "100"},
-                    {"text": "Axuenno x2", "ocenka": "200"},
+                    {"text": "Axuenno", "likes": "100"},
+                    {"text": "Axuenno x2", "likes": "200"},
                 ],
-                "Drill": [{"text": "Works well", "ocenka": "5"}],
+                "Drill": [{"text": "Works well", "likes": "5"}],
             },
         )
 
@@ -36,14 +37,14 @@ class ReviewTableParsingTests(unittest.TestCase):
         data = "Товар;Отзыв;Оценка\nЧайник;Хороший товар;5\n".encode("cp1251")
         self.assertEqual(
             workflow.parse_reviews_table("reviews.csv", data),
-            {"Чайник": [{"text": "Хороший товар", "ocenka": "5"}]},
+            {"Чайник": [{"text": "Хороший товар", "likes": "5"}]},
         )
 
-    def test_blank_rating_is_returned_as_none(self):
+    def test_blank_rating_defaults_to_zero_likes(self):
         data = "Товар,Отзыв,Оценка\nSamovar,Хороший товар,\n".encode("utf-8")
         self.assertEqual(
             workflow.parse_reviews_table("reviews.csv", data),
-            {"Samovar": [{"text": "Хороший товар", "ocenka": None}]},
+            {"Samovar": [{"text": "Хороший товар", "likes": "0"}]},
         )
 
     def test_reads_reviews_from_first_xlsx_worksheet(self):
@@ -57,7 +58,7 @@ class ReviewTableParsingTests(unittest.TestCase):
 
         self.assertEqual(
             workflow.parse_reviews_table("reviews.xlsx", file_data.getvalue()),
-            {"Samovar": [{"text": "Axuenno", "ocenka": "100"}]},
+            {"Samovar": [{"text": "Axuenno", "likes": "100"}]},
         )
 
     def test_rejects_missing_columns_with_actionable_error(self):
@@ -95,17 +96,20 @@ class ReviewUploadRouteTests(unittest.TestCase):
 
     def test_upload_returns_grouped_reviews(self):
         data = b"Product,Review,Rating\nSamovar,Great,5\n"
-        response = self.client.post(
-            "/upload",
-            data={"file": (io.BytesIO(data), "reviews.csv")},
-            content_type="multipart/form-data",
-        )
+        with patch.object(workflow, "model_call", return_value=({}, {})), patch.object(
+            workflow, "save_results_to_csv"
+        ):
+            response = self.client.post(
+                "/upload",
+                data={"file": (io.BytesIO(data), "reviews.csv")},
+                content_type="multipart/form-data",
+            )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json,
             {
-                "products": {"Samovar": [{"text": "Great", "ocenka": "5"}]},
+                "products": {"Samovar": [{"text": "Great", "likes": "5"}]},
                 "product_count": 1,
                 "review_count": 1,
             },

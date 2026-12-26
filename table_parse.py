@@ -117,7 +117,7 @@ def _parse_rows(rows) -> dict[str, list[dict[str, str | None]]]:
         if review is None:
             raise TableInputError("missing_review", f"Не указан текст отзыва в строке {row_number}.")
 
-        products.setdefault(product, []).append({"text": review, "ocenka": rating})
+        products.setdefault(product, []).append({"text": review, "likes": rating or "0"})
         review_count += 1
 
     if review_count == 0:

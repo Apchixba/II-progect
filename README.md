@@ -20,10 +20,12 @@ The parser function `parse_reviews_table(filename, data)` returns a mapping of p
 ```python
 {
     "Samovar": [
-        {"text": "Axuenno", "ocenka": "100"}
+        {"text": "Axuenno", "likes": "100"}
     ]
 }
 ```
+
+The `likes` value is read from the table's `Оценка` column; a blank rating defaults to `"0"`.
 
 ## Tests
 
