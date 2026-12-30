@@ -87,7 +87,7 @@ button:disabled { cursor: wait; opacity: .65; }
 .message { margin-top: 16px; color: #ffaaa9; font-size: 13px; }
 .message.success { color: var(--mint); }
 .message:empty { display: none; }
-.results { margin-top: 20px; }
+.results { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .download-button {
   display: inline-flex; min-height: 48px; align-items: center; justify-content: center;
   padding: 0 21px; border-radius: 12px; background: linear-gradient(120deg, #a48cff, #7658eb);

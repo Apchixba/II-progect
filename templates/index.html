@@ -54,7 +54,7 @@
     const submit = document.querySelector("#submit");
     const message = document.querySelector("#message");
     const results = document.querySelector("#results");
-    let downloadUrl = null;
+    let downloadUrls = [];
 
     function fileError(file) {
       if (!file) return "Выберите файл с таблицей.";
@@ -76,10 +76,8 @@
       message.textContent = "";
       message.className = "message";
       results.replaceChildren();
-      if (downloadUrl) {
-        URL.revokeObjectURL(downloadUrl);
-        downloadUrl = null;
-      }
+      downloadUrls.forEach(url => URL.revokeObjectURL(url));
+      downloadUrls = [];
       const file = fileInput.files[0];
       const error = fileError(file);
       if (error) {
@@ -92,22 +90,26 @@
       try {
         const formData = new FormData();
         formData.append("file", file);
-        const response = await fetch("/upload", { method: "POST", body: formData });
+        const response = await fetch("/upload?format=both", { method: "POST", body: formData });
         if (!response.ok) {
           const data = await response.json();
           message.textContent = data.error?.message || "Не удалось обработать файл.";
           return;
         }
 
-        const csv = await response.blob();
-        downloadUrl = URL.createObjectURL(csv);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = downloadUrl;
-        downloadLink.download = "products_comparison.csv";
-        downloadLink.className = "download-button";
-        downloadLink.textContent = "Скачать products_comparison.csv";
-        results.append(downloadLink);
-        message.textContent = "Готово! Файл подготовлен.";
+        const { files } = await response.json();
+        for (const file of files) {
+          const bytes = Uint8Array.from(atob(file.data), character => character.charCodeAt(0));
+          const blob = new Blob([bytes], { type: file.type });
+          const downloadLink = document.createElement("a");
+          downloadLink.href = URL.createObjectURL(blob);
+          downloadUrls.push(downloadLink.href);
+          downloadLink.download = file.name;
+          downloadLink.className = "download-button";
+          downloadLink.textContent = `Скачать ${file.name}`;
+          results.append(downloadLink);
+        }
+        message.textContent = "Готово! Файлы подготовлены.";
         message.className = "message success";
       } catch {
         message.textContent = "Не удалось связаться с локальным приложением. Попробуйте ещё раз.";

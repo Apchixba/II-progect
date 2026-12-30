@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import base64
 import io
 from pathlib import Path
 from zipfile import BadZipFile
@@ -179,18 +180,50 @@ def upload_reviews():
     if uploaded_file is None or not uploaded_file.filename:
         return jsonify({"error": {"code": "missing_file", "message": "Выберите таблицу с отзывами."}}), 400
 
+    output_format = request.args.get("format", "csv")
+    if output_format not in {"csv", "xlsx", "both"}:
+        return jsonify({"error": {"code": "unsupported_format", "message": "Формат выгрузки не поддерживается."}}), 400
+
     data = uploaded_file.read(MAX_UPLOAD_BYTES + 1)
     try:
         products = parse_reviews_table(uploaded_file.filename, data)
 
-
         if not products or not any(products.values()):
             raise TableInputError("empty_file", "Загруженный файл пуст.")
-            
+
         for_comparison, rejected = model_call(products)
         csv_data = results_to_csv(for_comparison, rejected).encode("utf-8-sig")
+        xlsx_data = (
+            results_to_xlsx(for_comparison, rejected)
+            if output_format in {"xlsx", "both"}
+            else None
+        )
     except TableInputError as exc:
         return jsonify({"error": {"code": exc.code, "message": str(exc)}}), 400
+
+    if output_format == "both":
+        return jsonify({
+            "files": [
+                {
+                    "name": "products_comparison.csv",
+                    "type": "text/csv",
+                    "data": base64.b64encode(csv_data).decode("ascii"),
+                },
+                {
+                    "name": "products_comparison.xlsx",
+                    "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "data": base64.b64encode(xlsx_data).decode("ascii"),
+                },
+            ],
+        })
+
+    if output_format == "xlsx":
+        return send_file(
+            io.BytesIO(xlsx_data),
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            as_attachment=True,
+            download_name="products_comparison.xlsx",
+        )
 
     return send_file(
         io.BytesIO(csv_data),
